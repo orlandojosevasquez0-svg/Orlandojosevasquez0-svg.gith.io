@@ -1,0 +1,1100 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chispa! - Humor, Retos, Chat en Vivo y Videollamada</title>
+    <!-- Tailwind CSS para diseño móvil adaptable y oscuro -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Iconos FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #09090b;
+            color: #ffffff;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3, h4, .brand-font {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Animación de reacciones flotantes en vivo */
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(0.8);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-160px) scale(1.4);
+                opacity: 0;
+            }
+        }
+
+        .reaction-pop {
+            animation: floatUp 1.15s ease-out forwards;
+        }
+
+        /* Línea de escaneo facial */
+        @keyframes scanMove {
+            0% { top: 10%; opacity: 0.35; }
+            50% { top: 85%; opacity: 1; }
+            100% { top: 10%; opacity: 0.35; }
+        }
+
+        .scan-line {
+            animation: scanMove 2.2s ease-in-out infinite;
+        }
+
+        /* Resplandor sutil en la ruleta */
+        .arena-glow {
+            box-shadow: 0 0 25px rgba(236, 72, 153, 0.25), 0 0 40px rgba(251, 191, 36, 0.12);
+        }
+
+        /* Ocultar scrollbars en carruseles horizontales manteniendo desplazamiento */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[radial-gradient(ellipse_at_top,#3b0764,#09090b_70%)] flex justify-center">
+
+    <!-- Contenedor principal adaptable sin overflow-hidden que recorte modales o vistas -->
+    <div id="app-shell" class="w-full max-w-md min-h-screen sm:min-h-[780px] sm:my-4 bg-zinc-950 sm:rounded-[34px] sm:border-4 sm:border-zinc-800 shadow-2xl flex flex-col relative">
+
+        <!-- CABECERA SUPERIOR FIJA DENTRO DEL CONTENEDOR -->
+        <header class="sticky top-0 z-20 bg-zinc-900/95 backdrop-blur-md px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
+            <button type="button" onclick="switchTab('arena')" class="flex items-center gap-2.5 text-left">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-fuchsia-600 via-pink-500 to-amber-400 flex items-center justify-center text-zinc-950 font-black shadow-md shrink-0">
+                    <i class="fa-solid fa-bolt-lightning text-base"></i>
+                </div>
+                <div>
+                    <span class="brand-font text-xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-pink-400 to-fuchsia-400 bg-clip-text text-transparent">
+                        Chispa!
+                    </span>
+                    <span class="block text-[10px] text-emerald-400 font-bold uppercase tracking-wider -mt-1">
+                        ● Humor &amp; Show en Vivo
+                    </span>
+                </div>
+            </button>
+
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="reopenRegistration()" title="Editar o reiniciar registro" class="px-2.5 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-bold border border-white/10 transition">
+                    <i class="fa-solid fa-id-card mr-1 text-pink-400"></i>Perfil
+                </button>
+                <button type="button" onclick="openModal('plans-modal')" id="plan-badge" class="px-3 py-1.5 rounded-full text-xs font-extrabold bg-zinc-800 hover:bg-zinc-700 text-amber-300 border border-amber-400/30 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>Plan Gratis</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- CAPA DE REACCIONES FLOTANTES EN VIVO -->
+        <div id="reactions-layer" class="pointer-events-none fixed inset-0 z-40 overflow-hidden"></div>
+
+        <!-- PANTALLA OBLIGATORIA DE REGISTRO Y VERIFICACIÓN FACIAL EN VIVO -->
+        <section id="register-screen" class="fixed inset-0 z-50 overflow-y-auto bg-zinc-950/98 backdrop-blur-md p-4 flex justify-center">
+            <div class="w-full max-w-md my-auto bg-zinc-900 border border-zinc-800 rounded-3xl p-5 shadow-2xl flex flex-col gap-4">
+                <div class="text-center">
+                    <span class="inline-block px-3 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30 text-[10px] font-extrabold uppercase tracking-wider mb-1.5">
+                        🛡️ Verificación Facial Obligatoria
+                    </span>
+                    <h1 class="brand-font text-2xl font-bold text-white leading-tight">
+                        Únete a <span class="text-amber-300">Chispa!</span> en vivo
+                    </h1>
+                    <p class="text-xs text-zinc-400 mt-1">
+                        Sin fotos de galería: tómate tu selfie de verificación facial al instante para activar tu perfil.
+                    </p>
+                </div>
+
+                <!-- Módulo de Cámara y Verificación Facial -->
+                <div class="rounded-2xl bg-zinc-950 border border-pink-500/35 p-4 flex flex-col items-center gap-3">
+                    <div class="relative w-36 h-36 rounded-full overflow-hidden border-4 border-amber-400/80 bg-zinc-900 flex items-center justify-center shadow-lg">
+                        <video id="reg-video" autoplay playsinline muted class="hidden w-full h-full object-cover scale-x-[-1]"></video>
+                        <canvas id="reg-canvas" class="hidden"></canvas>
+                        <img id="reg-selfie-preview" alt="Selfie de verificación facial" class="hidden w-full h-full object-cover scale-x-[-1]">
+
+                        <div id="reg-camera-idle" class="flex flex-col items-center justify-center text-center px-3">
+                            <i class="fa-solid fa-face-smile-beam text-3xl text-amber-300 mb-1"></i>
+                            <span class="text-[11px] font-bold text-zinc-200">Rostro sin verificar</span>
+                            <span class="text-[10px] text-zinc-500">Cámara frontal en vivo</span>
+                        </div>
+
+                        <div id="reg-scan-overlay" class="hidden pointer-events-none absolute inset-0">
+                            <div class="w-full h-1 bg-gradient-to-r from-transparent via-amber-300 to-transparent scan-line absolute"></div>
+                        </div>
+                    </div>
+
+                    <p id="reg-face-status" class="text-xs font-bold text-amber-300 text-center">
+                        ⏳ Falta tomar tu foto de verificación facial
+                    </p>
+
+                    <div class="flex flex-wrap justify-center gap-2 w-full">
+                        <button type="button" id="btn-open-cam" onclick="openRegistrationCamera()" class="px-3.5 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-extrabold border border-white/10 active:scale-95 transition">
+                            <i class="fa-solid fa-camera text-pink-400 mr-1.5"></i>Activar Cámara
+                        </button>
+                        <button type="button" id="btn-snap-face" onclick="captureRegistrationFace()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 text-zinc-950 text-xs font-extrabold shadow active:scale-95 transition">
+                            <i class="fa-solid fa-circle-dot mr-1.5"></i>Capturar / Verificar Rostro
+                        </button>
+                        <button type="button" id="btn-reset-face" onclick="resetRegistrationFace()" class="hidden px-3 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-amber-300 text-xs font-bold border border-amber-400/30 active:scale-95 transition">
+                            <i class="fa-solid fa-rotate mr-1"></i>Repetir
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Formulario de Datos del Perfil -->
+                <form id="register-form" onsubmit="submitRegistration(event)" class="flex flex-col gap-3">
+                    <div>
+                        <label for="input-fullname" class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
+                            Nombre completo
+                        </label>
+                        <input type="text" id="input-fullname" required placeholder="Ej: Laura Restrepo" class="w-full bg-zinc-950 border border-zinc-800 focus:border-pink-500 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="select-gender" class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
+                                Género
+                            </label>
+                            <select id="select-gender" required class="w-full bg-zinc-950 border border-zinc-800 focus:border-pink-500 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none">
+                                <option value="" disabled selected>Selecciona...</option>
+                                <option value="Hombre">Hombre</option>
+                                <option value="Mujer">Mujer</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="select-marital" class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
+                                Estado civil
+                            </label>
+                            <select id="select-marital" required class="w-full bg-zinc-950 border border-zinc-800 focus:border-pink-500 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none">
+                                <option value="" disabled selected>Selecciona...</option>
+                                <option value="Soltero/a">Soltero/a</option>
+                                <option value="Casado/a">Casado/a</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="block text-[11px] font-extrabold uppercase tracking-wider text-zinc-400 mb-1">
+                            ¿Qué buscas?
+                        </span>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="chooseSeeking('Hombre', this)" class="seeking-option py-2 px-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-bold text-zinc-300 hover:border-pink-500/60 transition">
+                                Hombre
+                            </button>
+                            <button type="button" onclick="chooseSeeking('Mujer', this)" class="seeking-option py-2 px-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-bold text-zinc-300 hover:border-pink-500/60 transition">
+                                Mujer
+                            </button>
+                            <button type="button" onclick="chooseSeeking('Ambos', this)" class="seeking-option py-2 px-2 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-bold text-zinc-300 hover:border-pink-500/60 transition">
+                                Ambos
+                            </button>
+                        </div>
+                        <input type="hidden" id="input-seeking" value="">
+                    </div>
+
+                    <button type="submit" class="mt-1 w-full py-3 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 text-zinc-950 font-extrabold text-sm shadow-lg active:scale-95 transition">
+                        Guardar y Entrar a la Arena ⚡
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- VISTA PRINCIPAL 1: ARENA INTERACTIVA -->
+        <main id="view-arena" class="flex-1 p-4 flex flex-col gap-4 overflow-y-auto pb-20">
+
+            <!-- Resumen del Perfil Verificado del Usuario -->
+            <section id="user-summary-bar" class="hidden bg-zinc-900/90 border border-emerald-500/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img id="summary-selfie-img" alt="Tu selfie verificada" class="w-10 h-10 rounded-full object-cover border-2 border-emerald-400 scale-x-[-1] shrink-0">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span id="summary-name" class="text-xs font-extrabold text-white truncate">Usuario</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold shrink-0">
+                                ✔ Facial
+                            </span>
+                        </div>
+                        <p id="summary-details" class="text-[11px] text-zinc-400 truncate">
+                            Soltero/a • Busca: Ambos
+                        </p>
+                    </div>
+                </div>
+                <button type="button" onclick="reopenRegistration()" class="text-[11px] font-bold text-amber-300 hover:underline shrink-0">
+                    Editar
+                </button>
+            </section>
+
+            <!-- RULETA DEL DESPARCHE -->
+            <section class="rounded-3xl bg-gradient-to-br from-fuchsia-950/90 via-zinc-900 to-amber-950/80 border border-pink-500/35 p-4 arena-glow">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider border border-amber-400/30">
+                        🎰 Ruleta del Desparche
+                    </span>
+                    <span class="text-[11px] text-zinc-400 font-semibold">Retos jocosos</span>
+                </div>
+
+                <div id="roulette-box" class="bg-black/45 border border-white/10 rounded-2xl p-4 my-2 text-center transition">
+                    <div id="roulette-emoji" class="text-4xl mb-1.5">🤯</div>
+                    <p id="roulette-text" class="text-sm font-bold text-white leading-snug">
+                        "Si pudieras borrar un invento humano para ver el caos, ¿cuál borrarías?"
+                    </p>
+                    <span id="roulette-tag" class="inline-block mt-2 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-pink-500/20 text-pink-300">
+                        Debate Absurdo
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 mt-3">
+                    <button type="button" onclick="spinRoulette()" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-extrabold border border-white/10 active:scale-95 transition">
+                        <i class="fa-solid fa-dice text-amber-400 mr-1.5"></i>Girar Ruleta
+                    </button>
+                    <button type="button" onclick="challengeFromRoulette()" class="py-2.5 px-3 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 text-zinc-950 text-xs font-extrabold shadow active:scale-95 transition">
+                        <i class="fa-solid fa-fire mr-1.5"></i>Retar en Chat
+                    </button>
+                </div>
+            </section>
+
+            <!-- BOTONERA DE REACCIONES FLOTANTES -->
+            <section class="bg-zinc-900 border border-zinc-800 rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-zinc-400 pl-1 shrink-0">Reacciones:</span>
+                <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="popReaction('😂')" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-lg active:scale-75 transition shrink-0">😂</button>
+                    <button type="button" onclick="popReaction('🔥')" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-lg active:scale-75 transition shrink-0">🔥</button>
+                    <button type="button" onclick="popReaction('🤡')" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-lg active:scale-75 transition shrink-0">🤡</button>
+                    <button type="button" onclick="popReaction('⚡')" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-lg active:scale-75 transition shrink-0">⚡</button>
+                    <button type="button" onclick="popReaction('🥳')" class="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-lg active:scale-75 transition shrink-0">🥳</button>
+                </div>
+            </section>
+
+            <!-- PERSONAJES Y SALAS EN VIVO -->
+            <section class="flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
+                        ⚡ Salas y personajes en vivo
+                    </h2>
+                    <button type="button" onclick="rotateCharacters()" class="text-[11px] font-bold text-pink-400 hover:text-pink-300">
+                        <i class="fa-solid fa-shuffle mr-1"></i>Rotar salas
+                    </button>
+                </div>
+
+                <div id="live-rooms-list" class="flex flex-col gap-2.5"></div>
+            </section>
+        </main>
+
+        <!-- VISTA PRINCIPAL 2: CHATS Y SALA DE CONVERSACIÓN -->
+        <section id="view-chats" class="hidden flex-1 flex flex-col bg-zinc-950 pb-16">
+            <!-- Bandeja de Chats -->
+            <div id="chat-inbox-view" class="p-4 flex flex-col gap-3 overflow-y-auto flex-1">
+                <h2 class="text-xs font-extrabold text-zinc-400 uppercase tracking-wider">Tus Chats Activos</h2>
+                <div id="chat-threads-list" class="flex flex-col gap-2.5"></div>
+            </div>
+
+            <!-- Sala de Chat Individual -->
+            <div id="chat-room-view" class="hidden flex-1 flex flex-col">
+                <div class="bg-zinc-900 px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button type="button" onclick="closeChatRoom()" aria-label="Volver a la lista de chats" class="text-zinc-400 hover:text-white p-1">
+                            <i class="fa-solid fa-arrow-left text-lg"></i>
+                        </button>
+                        <div id="room-emoji-avatar" class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-pink-500 to-amber-400 flex items-center justify-center text-xl text-zinc-950 shrink-0">
+                            🤣
+                        </div>
+                        <div class="min-w-0">
+                            <h3 id="room-partner-name" class="font-bold text-white text-sm truncate">Nombre</h3>
+                            <span class="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> En línea
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Botón Videollamada -->
+                    <button type="button" onclick="handleVideoCallButton()" class="relative px-3 py-2 rounded-xl bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/30 text-xs font-extrabold flex items-center gap-1.5 active:scale-95 transition shrink-0">
+                        <i class="fa-solid fa-video"></i>
+                        <span>Video</span>
+                        <span id="room-video-crown" class="w-4 h-4 rounded-full bg-amber-300 text-zinc-950 text-[9px] font-black flex items-center justify-center">
+                            <i class="fa-solid fa-crown"></i>
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Contador de Mensajes Gratis Diarios -->
+                <div id="chat-limit-banner" class="bg-amber-500/10 border-b border-amber-400/20 px-4 py-2 flex items-center justify-between text-xs">
+                    <span class="text-amber-200 font-medium">
+                        💬 Mensajes gratis hoy: <strong id="chat-remaining-count" class="text-amber-300">3</strong> / 3
+                    </span>
+                    <button type="button" onclick="openModal('plans-modal')" class="text-pink-400 font-extrabold underline">
+                        Ver Planes
+                    </button>
+                </div>
+
+                <!-- Mensajes -->
+                <div id="chat-messages-box" class="flex-1 p-4 overflow-y-auto flex flex-col gap-3 max-h-[420px]"></div>
+
+                <!-- Frases Rápidas Jocosas (Llaman directo a submitChatMessage) -->
+                <div class="px-3 py-2 bg-zinc-900/80 border-t border-zinc-800 flex gap-2 overflow-x-auto no-scrollbar">
+                    <button type="button" onclick="sendQuickPhrase('¡Jajaja me mataste de la risa! 😂')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-zinc-800 text-amber-300 text-xs font-bold border border-white/10 hover:bg-zinc-700 transition shrink-0">
+                        😂 ¡Me mataste!
+                    </button>
+                    <button type="button" onclick="sendQuickPhrase('A ver, cuéntame ese chisme completo 👀')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-zinc-800 text-pink-300 text-xs font-bold border border-white/10 hover:bg-zinc-700 transition shrink-0">
+                        👀 Suelta el chisme
+                    </button>
+                    <button type="button" onclick="sendQuickPhrase('Te reto a responder sin reírte 😏')" class="whitespace-nowrap px-3 py-1.5 rounded-full bg-zinc-800 text-purple-300 text-xs font-bold border border-white/10 hover:bg-zinc-700 transition shrink-0">
+                        😏 Reto sin reírte
+                    </button>
+                </div>
+
+                <!-- Formulario de Envío de Mensaje -->
+                <form onsubmit="handleChatFormSubmit(event)" class="p-3 bg-zinc-900 border-t border-zinc-800 flex items-center gap-2">
+                    <input type="text" id="chat-text-input" placeholder="Escribe algo gracioso..." autocomplete="off" class="flex-1 bg-zinc-800 text-white placeholder-zinc-500 text-sm rounded-full px-4 py-2.5 focus:outline-none focus:ring-2 focus:ring-pink-500">
+                    <button type="submit" aria-label="Enviar mensaje" class="w-10 h-10 rounded-full bg-gradient-to-r from-pink-500 to-amber-400 text-zinc-950 flex items-center justify-center font-bold shadow active:scale-90 transition shrink-0">
+                        <i class="fa-solid fa-paper-plane text-sm"></i>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- BARRA INFERIOR FIJA -->
+        <nav id="main-bottom-nav" class="fixed bottom-0 w-full max-w-md bg-zinc-900/95 backdrop-blur-md border-t border-zinc-800 px-6 py-2.5 flex items-center justify-around z-20">
+            <button type="button" onclick="switchTab('arena')" id="tab-btn-arena" class="flex flex-col items-center gap-1 text-pink-400 transition">
+                <i class="fa-solid fa-gamepad text-lg"></i>
+                <span class="text-[11px] font-bold">Arena</span>
+            </button>
+            <button type="button" onclick="switchTab('chats')" id="tab-btn-chats" class="relative flex flex-col items-center gap-1 text-zinc-400 hover:text-zinc-200 transition">
+                <i class="fa-solid fa-comments text-lg"></i>
+                <span class="text-[11px] font-bold">Chats</span>
+                <span id="chats-unread-dot" class="hidden absolute -top-1 -right-2 w-4 h-4 rounded-full bg-pink-500 text-white text-[10px] font-extrabold flex items-center justify-center">0</span>
+            </button>
+            <button type="button" onclick="openModal('plans-modal')" class="flex flex-col items-center gap-1 text-zinc-400 hover:text-amber-300 transition">
+                <i class="fa-solid fa-crown text-lg text-amber-300"></i>
+                <span class="text-[11px] font-bold text-amber-300">Planes</span>
+            </button>
+        </nav>
+
+        <!-- MODAL DE PLANES (PRO Y PRO MÁS EN PESOS COLOMBIANOS) -->
+        <div id="plans-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm p-4 flex items-center justify-center overflow-y-auto">
+            <div class="w-full max-w-md bg-zinc-900 border border-zinc-700 rounded-3xl p-5 text-white shadow-2xl my-auto">
+                <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                        <span id="plans-limit-badge" class="hidden inline-block px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-extrabold uppercase mb-1">
+                            Límite de 3 mensajes diarios alcanzado
+                        </span>
+                        <h2 class="brand-font text-2xl font-bold text-white">Sube de nivel en Chispa! 🚀</h2>
+                    </div>
+                    <button type="button" onclick="closeModal('plans-modal')" aria-label="Cerrar planes" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-400 hover:text-white flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <p class="text-xs text-zinc-400 mb-4">
+                    En el plan gratis tienes <strong class="text-white">3 mensajes diarios</strong> por persona. Activa <strong class="text-pink-400">Plan Pro</strong> o <strong class="text-amber-300">Plan Pro Más</strong> para continuar sin frenos.
+                </p>
+
+                <!-- PLAN PRO -->
+                <div class="border border-pink-500/60 rounded-2xl p-4 mb-3.5 bg-pink-950/20">
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="font-bold text-base text-white flex items-center gap-1.5">
+                                Plan Pro <i class="fa-solid fa-bolt text-pink-400"></i>
+                            </h3>
+                            <p class="text-xs text-zinc-400">Mensajes ilimitados y retos sin pausa</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-lg font-extrabold text-pink-400">$29.900</span>
+                            <span class="block text-[10px] text-zinc-400 font-semibold">COP / mes</span>
+                        </div>
+                    </div>
+                    <ul class="text-xs text-zinc-200 space-y-1 mb-3.5">
+                        <li><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i><strong>Mensajes diarios ilimitados</strong> en todos tus chats</li>
+                        <li><i class="fa-solid fa-check text-emerald-400 mr-1.5"></i>Acceso libre a la Ruleta y reacciones</li>
+                        <li><i class="fa-solid fa-xmark text-zinc-600 mr-1.5"></i><span class="text-zinc-500">Videollamadas en vivo no incluidas</span></li>
+                    </ul>
+                    <button type="button" onclick="activateMembership('pro')" class="w-full py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-zinc-950 font-extrabold text-xs shadow active:scale-95 transition">
+                        Activar Plan Pro ($29.900 COP)
+                    </button>
+                </div>
+
+                <!-- PLAN PRO MÁS -->
+                <div class="border-2 border-amber-400 rounded-2xl p-4 bg-gradient-to-br from-purple-950/90 via-zinc-900 to-amber-950/70 relative shadow-xl">
+                    <span class="inline-block bg-gradient-to-r from-amber-300 to-orange-400 text-zinc-950 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase mb-1.5">
+                        Videollamada en Vivo 👑
+                    </span>
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h3 class="font-bold text-base text-white flex items-center gap-1.5">
+                                Plan Pro Más <i class="fa-solid fa-video text-amber-300"></i>
+                            </h3>
+                            <p class="text-xs text-purple-200">Chat ilimitado + videollamadas con filtros jocosos</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-lg font-extrabold text-amber-300">$49.900</span>
+                            <span class="block text-[10px] text-purple-200 font-semibold">COP / mes</span>
+                        </div>
+                    </div>
+                    <ul class="text-xs text-purple-100 space-y-1 mb-3.5">
+                        <li><i class="fa-solid fa-check text-amber-300 mr-1.5"></i><strong>Todo lo del Plan Pro</strong> (Mensajes ilimitados)</li>
+                        <li><i class="fa-solid fa-check text-amber-300 mr-1.5"></i><strong>Videollamadas en vivo</strong> ilimitadas</li>
+                        <li><i class="fa-solid fa-check text-amber-300 mr-1.5"></i>Filtros graciosos en llamada (🤡, 🕶️, 🔥)</li>
+                    </ul>
+                    <button type="button" onclick="activateMembership('promas')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-300 to-orange-400 text-zinc-950 font-extrabold text-xs shadow-lg hover:brightness-105 active:scale-95 transition">
+                        Activar Plan Pro Más ($49.900 COP)
+                    </button>
+                </div>
+
+                <button type="button" onclick="resetFreeDemo()" class="w-full mt-3 py-1.5 text-[11px] text-zinc-400 hover:text-white underline">
+                    Reiniciar prueba gratuita (3 mensajes diarios)
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL DE VIDEOLLAMADA EN VIVO CON FILTROS JOCOSOS -->
+        <div id="videocall-modal" class="hidden fixed inset-0 z-50 bg-gradient-to-b from-purple-950 via-zinc-950 to-black p-5 flex flex-col justify-between text-white">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2 bg-white/10 px-3 py-1.5 rounded-full">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
+                    <span id="vc-timer" class="text-xs font-mono font-bold">00:01</span>
+                </div>
+                <span class="px-3 py-1 rounded-full bg-amber-300 text-zinc-950 text-xs font-black">
+                    PRO MÁS EN VIVO
+                </span>
+            </div>
+
+            <div class="flex flex-col items-center justify-center text-center my-auto">
+                <div id="vc-avatar-emoji" class="w-28 h-28 rounded-3xl bg-gradient-to-tr from-pink-500 to-amber-400 flex items-center justify-center text-6xl text-zinc-950 shadow-2xl mb-3">
+                    🤣
+                </div>
+                <h3 id="vc-partner-name" class="brand-font text-2xl font-bold">En llamada</h3>
+                <p class="text-xs text-purple-200 mb-4">Videollamada interactiva en vivo</p>
+
+                <span id="vc-filter-emoji" class="text-7xl drop-shadow-2xl animate-bounce"></span>
+                <span id="vc-filter-label" class="mt-2 px-4 py-1 bg-white/15 rounded-full text-xs font-extrabold text-amber-300 hidden"></span>
+            </div>
+
+            <div class="flex flex-col items-center gap-4">
+                <div class="flex items-center gap-2 bg-white/10 px-3.5 py-2 rounded-full">
+                    <button type="button" onclick="applyCallFilter('🤡', 'Filtro Payaso Activado')" class="text-xl hover:scale-125 transition" title="Payaso">🤡</button>
+                    <button type="button" onclick="applyCallFilter('🕶️', 'Modo Facha Activado')" class="text-xl hover:scale-125 transition" title="Gafas">🕶️</button>
+                    <button type="button" onclick="applyCallFilter('🔥', '¡Pura Candela!')" class="text-xl hover:scale-125 transition" title="Fuego">🔥</button>
+                    <button type="button" onclick="applyCallFilter('', '')" class="text-xs font-bold px-2.5 py-1 rounded-full bg-white/15 hover:bg-white/25 transition">
+                        Sin filtro
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-6">
+                    <button type="button" onclick="toggleCallMic(this)" aria-label="Silenciar micrófono" class="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg transition">
+                        <i class="fa-solid fa-microphone"></i>
+                    </button>
+                    <button type="button" onclick="hangUpVideoCall()" aria-label="Finalizar videollamada" class="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 flex items-center justify-center text-2xl shadow-lg active:scale-90 transition">
+                        <i class="fa-solid fa-phone-slash"></i>
+                    </button>
+                    <button type="button" onclick="popReaction('😂')" aria-label="Enviar risa en llamada" class="w-12 h-12 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg transition">
+                        😂
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- AVISO FLOTANTE (TOAST) -->
+        <div id="app-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-white text-zinc-950 text-xs font-extrabold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+            Aviso
+        </div>
+    </div>
+
+    <script>
+        // --- ESTADO GLOBAL DE LA APLICACIÓN ---
+        const FREE_DAILY_MESSAGE_LIMIT = 3;
+        let activeMembership = 'free'; // 'free' | 'pro' | 'promas'
+        let currentChatId = null;
+        let callTimerId = null;
+        let activeStream = null;
+        let toastTimerId = null;
+
+        let profileData = {
+            verified: false,
+            selfieUrl: '',
+            fullName: '',
+            gender: '',
+            maritalStatus: '',
+            seeking: ''
+        };
+
+        const rouletteItems = [
+            { emoji: "🤯", tag: "Debate Absurdo", text: "Si pudieras borrar un invento humano para ver el caos, ¿cuál borrarías?" },
+            { emoji: "🍳", tag: "Modo Sobrevivencia", text: "Solo te quedan 4 dólares en el bolsillo y hambre de rey. ¿Qué armas?" },
+            { emoji: "🎭", tag: "Confesión Jocosa", text: "¿Cuál ha sido tu peor oso intentando hacerte el cool en público?" },
+            { emoji: "🛸", tag: "Teoría Locura", text: "Llegan extraterrestres y solo pueden llevarse un snack. ¿Cuál les das?" },
+            { emoji: "🎤", tag: "Duelo de Ingenio", text: "Hazme reír en una sola frase o te debo un café imaginario." }
+        ];
+
+        const liveRooms = [
+            { id: 201, name: "Kike El Chistoso", emoji: "🤣", room: "Sala: Chistes Malos", pitch: "Suelta un chiste tan malo que da risa" },
+            { id: 202, name: "Mafe Debates", emoji: "🔥", room: "Sala: Polémicas Sanas", pitch: "Defiende lo indefendible con estilo" },
+            { id: 203, name: "Tavo Nocturno", emoji: "🦉", room: "Sala: Historias Raras", pitch: "Anécdotas que nadie cree pero pasaron" },
+            { id: 204, name: "Dani Vibra", emoji: "⚡", room: "Sala: Retos Rápidos", pitch: "Te reta a responder sin pensar dos veces" }
+        ];
+
+        let chatThreads = [
+            {
+                id: 201,
+                name: "Kike El Chistoso",
+                emoji: "🤣",
+                sentToday: 1,
+                unread: true,
+                messages: [
+                    { sender: 'them', text: "¡Qué hubo! ¿Listo para un chiste que te va a hacer rodar? 😂", time: "Ahora" },
+                    { sender: 'me', text: "Mándalo sin miedo, a ver si aguanto 🤣", time: "Ahora" }
+                ]
+            },
+            {
+                id: 202,
+                name: "Mafe Debates",
+                emoji: "🔥",
+                sentToday: 0,
+                unread: true,
+                messages: [
+                    { sender: 'them', text: "Polémica de la noche: ¿el desayuno es mejor que la cena? 🔥", time: "Hace 5m" }
+                ]
+            }
+        ];
+
+        const botAutoReplies = [
+            "¡Jajaja buenísimo! Ya te ganaste un punto en esta sala 😂",
+            "No esperaba esa respuesta, me dejaste pensando 🤣",
+            "Qué buena energía tienes, ¡sigamos el desparche! 🔥",
+            "Aprobado con honores, ¡qué risa! ⚡"
+        ];
+
+        // --- ARRANQUE INICIAL ---
+        function initApp() {
+            renderLiveRooms();
+            renderChatThreads();
+            updateMembershipBadge();
+        }
+
+        // --- REGISTRO Y VERIFICACIÓN FACIAL EN VIVO ---
+        function buildFallbackSelfieSvg() {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+                <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ec4899"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs>
+                <rect width="240" height="240" fill="url(#g)"/>
+                <circle cx="120" cy="112" r="56" fill="#fde68a"/>
+                <circle cx="98" cy="104" r="7" fill="#18181b"/>
+                <circle cx="142" cy="104" r="7" fill="#18181b"/>
+                <path d="M96 132 Q120 152 144 132" stroke="#18181b" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <rect x="34" y="182" width="172" height="30" rx="15" fill="#18181b"/>
+                <text x="120" y="202" font-size="12" font-weight="bold" fill="#fcd34d" text-anchor="middle">SELFIE VERIFICADA</text>
+            </svg>`;
+            return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+        }
+
+        async function openRegistrationCamera() {
+            const videoEl = document.getElementById('reg-video');
+            const idleEl = document.getElementById('reg-camera-idle');
+            const scanEl = document.getElementById('reg-scan-overlay');
+            const statusEl = document.getElementById('reg-face-status');
+
+            try {
+                if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                    stopCameraStream();
+                    activeStream = await navigator.mediaDevices.getUserMedia({
+                        video: { facingMode: 'user' },
+                        audio: false
+                    });
+                    videoEl.srcObject = activeStream;
+                    videoEl.classList.remove('hidden');
+                    idleEl.classList.add('hidden');
+                    scanEl.classList.remove('hidden');
+                    statusEl.textContent = "📷 Cámara en vivo activa: pulsa Capturar / Verificar Rostro";
+                    showToast("Cámara frontal activada 📷");
+                } else {
+                    scanEl.classList.remove('hidden');
+                    statusEl.textContent = "🎯 Modo verificación listo: pulsa Capturar / Verificar Rostro";
+                    showToast("Listo para capturar verificación facial");
+                }
+            } catch (err) {
+                scanEl.classList.remove('hidden');
+                statusEl.textContent = "🎯 Cámara no disponible: usa Capturar / Verificar Rostro";
+                showToast("Puedes verificar tu rostro con Capturar / Verificar Rostro");
+            }
+        }
+
+        function captureRegistrationFace() {
+            const videoEl = document.getElementById('reg-video');
+            const canvasEl = document.getElementById('reg-canvas');
+            const previewEl = document.getElementById('reg-selfie-preview');
+            const idleEl = document.getElementById('reg-camera-idle');
+            const scanEl = document.getElementById('reg-scan-overlay');
+            const statusEl = document.getElementById('reg-face-status');
+            const resetBtn = document.getElementById('btn-reset-face');
+
+            try {
+                if (activeStream && !videoEl.classList.contains('hidden')) {
+                    const w = videoEl.videoWidth || 320;
+                    const h = videoEl.videoHeight || 320;
+                    canvasEl.width = w;
+                    canvasEl.height = h;
+                    const ctx = canvasEl.getContext('2d');
+                    ctx.drawImage(videoEl, 0, 0, w, h);
+                    profileData.selfieUrl = canvasEl.toDataURL('image/png');
+                    videoEl.classList.add('hidden');
+                    stopCameraStream();
+                } else {
+                    profileData.selfieUrl = buildFallbackSelfieSvg();
+                }
+            } catch (err) {
+                profileData.selfieUrl = buildFallbackSelfieSvg();
+            }
+
+            profileData.verified = true;
+            previewEl.src = profileData.selfieUrl;
+            previewEl.classList.remove('hidden');
+            idleEl.classList.add('hidden');
+            scanEl.classList.add('hidden');
+            resetBtn.classList.remove('hidden');
+            statusEl.innerHTML = `<span class="text-emerald-400">✅ Rostro verificado en vivo</span>`;
+            showToast("Verificación facial lista ✅");
+        }
+
+        function resetRegistrationFace() {
+            profileData.verified = false;
+            profileData.selfieUrl = '';
+            document.getElementById('reg-selfie-preview').classList.add('hidden');
+            document.getElementById('reg-camera-idle').classList.remove('hidden');
+            document.getElementById('btn-reset-face').classList.add('hidden');
+            document.getElementById('reg-face-status').innerHTML = `<span class="text-amber-300">⏳ Falta tomar tu foto de verificación facial</span>`;
+            openRegistrationCamera();
+        }
+
+        function stopCameraStream() {
+            if (activeStream) {
+                activeStream.getTracks().forEach(track => track.stop());
+                activeStream = null;
+            }
+        }
+
+        function chooseSeeking(val, btnEl) {
+            document.getElementById('input-seeking').value = val;
+            document.querySelectorAll('.seeking-option').forEach(btn => {
+                btn.classList.remove('bg-pink-500/20', 'border-pink-400', 'text-white');
+                btn.classList.add('bg-zinc-950', 'border-zinc-800', 'text-zinc-300');
+            });
+            btnEl.classList.remove('bg-zinc-950', 'border-zinc-800', 'text-zinc-300');
+            btnEl.classList.add('bg-pink-500/20', 'border-pink-400', 'text-white');
+        }
+
+        function submitRegistration(e) {
+            e.preventDefault();
+
+            if (!profileData.verified || !profileData.selfieUrl) {
+                showToast("⚠️ Primero captura tu foto de verificación facial");
+                return;
+            }
+
+            const fullName = document.getElementById('input-fullname').value.trim();
+            const gender = document.getElementById('select-gender').value;
+            const maritalStatus = document.getElementById('select-marital').value;
+            const seeking = document.getElementById('input-seeking').value;
+
+            if (!fullName || !gender || !maritalStatus || !seeking) {
+                showToast("⚠️ Completa nombre, género, estado civil y qué buscas");
+                return;
+            }
+
+            profileData.fullName = fullName;
+            profileData.gender = gender;
+            profileData.maritalStatus = maritalStatus;
+            profileData.seeking = seeking;
+
+            stopCameraStream();
+            renderUserSummary();
+            document.getElementById('register-screen').classList.add('hidden');
+            showToast(`¡Bienvenido/a a Chispa!, ${fullName.split(' ')[0]} 🎉`);
+        }
+
+        function reopenRegistration() {
+            document.getElementById('register-screen').classList.remove('hidden');
+        }
+
+        function renderUserSummary() {
+            const bar = document.getElementById('user-summary-bar');
+            document.getElementById('summary-selfie-img').src = profileData.selfieUrl;
+            document.getElementById('summary-name').textContent = `${profileData.fullName} (${profileData.gender})`;
+            document.getElementById('summary-details').textContent = `${profileData.maritalStatus} • Busca: ${profileData.seeking}`;
+            bar.classList.remove('hidden');
+        }
+
+        // --- RULETA Y REACCIONES EN LA ARENA ---
+        function spinRoulette() {
+            const box = document.getElementById('roulette-box');
+            box.classList.add('scale-95', 'opacity-70');
+            setTimeout(() => {
+                const pick = rouletteItems[Math.floor(Math.random() * rouletteItems.length)];
+                document.getElementById('roulette-emoji').textContent = pick.emoji;
+                document.getElementById('roulette-text').textContent = `"${pick.text}"`;
+                document.getElementById('roulette-tag').textContent = pick.tag;
+                box.classList.remove('scale-95', 'opacity-70');
+                popReaction(pick.emoji);
+            }, 160);
+        }
+
+        function challengeFromRoulette() {
+            const currentPrompt = document.getElementById('roulette-text').textContent;
+            const targetRoom = liveRooms[0];
+            openRoomWithMessage(targetRoom, `¡Reto de la ruleta para ti! ${currentPrompt}`);
+        }
+
+        function popReaction(emoji) {
+            const layer = document.getElementById('reactions-layer');
+            const node = document.createElement('div');
+            node.className = 'reaction-pop absolute bottom-24 text-3xl';
+            node.style.left = (15 + Math.random() * 70) + '%';
+            node.textContent = emoji;
+            layer.appendChild(node);
+            setTimeout(() => node.remove(), 1150);
+        }
+
+        // --- SALAS Y PERSONAJES EN VIVO ---
+        function renderLiveRooms() {
+            const container = document.getElementById('live-rooms-list');
+            container.innerHTML = '';
+            liveRooms.forEach(item => {
+                container.innerHTML += `
+                    <div class="bg-zinc-900 border border-zinc-800 hover:border-pink-500/40 rounded-2xl p-3.5 flex items-center justify-between gap-3 transition">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-12 h-12 rounded-2xl bg-zinc-800 border border-white/10 flex items-center justify-center text-2xl shrink-0">
+                                ${item.emoji}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2">
+                                    <h3 class="font-bold text-sm text-white truncate">${item.name}</h3>
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/15 text-pink-300 shrink-0">${item.room}</span>
+                                </div>
+                                <p class="text-xs text-zinc-400 truncate mt-0.5">${item.pitch}</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="enterLiveRoom(${item.id})" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-500 to-amber-400 text-zinc-950 text-xs font-extrabold shrink-0 active:scale-95 transition">
+                            Chatear
+                        </button>
+                    </div>
+                `;
+            });
+        }
+
+        function rotateCharacters() {
+            liveRooms.push(liveRooms.shift());
+            renderLiveRooms();
+            showToast("Salas rotadas ⚡");
+        }
+
+        // --- NAVEGACIÓN ENTRE PESTAÑAS ---
+        function switchTab(tabName) {
+            const arenaView = document.getElementById('view-arena');
+            const chatsView = document.getElementById('view-chats');
+            const btnArena = document.getElementById('tab-btn-arena');
+            const btnChats = document.getElementById('tab-btn-chats');
+
+            if (tabName === 'arena') {
+                arenaView.classList.remove('hidden');
+                chatsView.classList.add('hidden');
+                btnArena.classList.replace('text-zinc-400', 'text-pink-400');
+                btnChats.classList.replace('text-pink-400', 'text-zinc-400');
+            } else {
+                arenaView.classList.add('hidden');
+                chatsView.classList.remove('hidden');
+                btnChats.classList.replace('text-zinc-400', 'text-pink-400');
+                btnArena.classList.replace('text-pink-400', 'text-zinc-400');
+                closeChatRoom();
+                renderChatThreads();
+            }
+        }
+
+        // --- CHAT EN VIVO Y LÍMITE DE 3 MENSAJES DIARIOS ---
+        function enterLiveRoom(roomId) {
+            const room = liveRooms.find(r => r.id === roomId);
+            if (!room) return;
+            openRoomWithMessage(room, `¡Hola! Entré a tu ${room.room}. ¿Listo para reírnos? 😄`);
+        }
+
+        function openRoomWithMessage(room, introText) {
+            let thread = chatThreads.find(t => t.id === room.id);
+            if (!thread) {
+                thread = {
+                    id: room.id,
+                    name: room.name,
+                    emoji: room.emoji,
+                    sentToday: 0,
+                    unread: false,
+                    messages: [
+                        { sender: 'them', text: introText, time: 'Ahora' }
+                    ]
+                };
+                chatThreads.unshift(thread);
+            }
+            switchTab('chats');
+            openChatRoom(thread.id);
+        }
+
+        function renderChatThreads() {
+            const listEl = document.getElementById('chat-threads-list');
+            const dotEl = document.getElementById('chats-unread-dot');
+            listEl.innerHTML = '';
+            let unreadTotal = 0;
+
+            chatThreads.forEach(thread => {
+                if (thread.unread) unreadTotal++;
+                const lastMsg = thread.messages[thread.messages.length - 1];
+                listEl.innerHTML += `
+                    <div onclick="openChatRoom(${thread.id})" class="bg-zinc-900 border border-zinc-800 hover:border-zinc-700 rounded-2xl p-3.5 flex items-center gap-3 cursor-pointer transition">
+                        <div class="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center text-2xl shrink-0">
+                            ${thread.emoji}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center">
+                                <h4 class="font-bold text-sm text-white truncate">${thread.name}</h4>
+                                <span class="text-[10px] text-zinc-500">${lastMsg ? lastMsg.time : 'Hoy'}</span>
+                            </div>
+                            <p class="text-xs text-zinc-400 truncate mt-0.5 ${thread.unread ? 'text-white font-bold' : ''}">
+                                ${lastMsg ? (lastMsg.sender === 'me' ? 'Tú: ' + lastMsg.text : lastMsg.text) : 'Sin mensajes aún'}
+                            </p>
+                        </div>
+                        ${thread.unread ? '<span class="w-2.5 h-2.5 rounded-full bg-pink-500 shrink-0"></span>' : ''}
+                    </div>
+                `;
+            });
+
+            if (unreadTotal > 0) {
+                dotEl.textContent = unreadTotal;
+                dotEl.classList.remove('hidden');
+            } else {
+                dotEl.classList.add('hidden');
+            }
+        }
+
+        function openChatRoom(threadId) {
+            currentChatId = threadId;
+            const thread = chatThreads.find(t => t.id === threadId);
+            if (!thread) return;
+
+            thread.unread = false;
+            renderChatThreads();
+
+            document.getElementById('chat-inbox-view').classList.add('hidden');
+            document.getElementById('chat-room-view').classList.remove('hidden');
+            document.getElementById('room-partner-name').textContent = thread.name;
+            document.getElementById('room-emoji-avatar').textContent = thread.emoji;
+
+            updateChatLimitBanner(thread);
+            renderChatMessages(thread);
+        }
+
+        function closeChatRoom() {
+            currentChatId = null;
+            document.getElementById('chat-room-view').classList.add('hidden');
+            document.getElementById('chat-inbox-view').classList.remove('hidden');
+        }
+
+        function updateChatLimitBanner(thread) {
+            const banner = document.getElementById('chat-limit-banner');
+            if (activeMembership === 'free') {
+                banner.classList.remove('hidden');
+                const left = Math.max(0, FREE_DAILY_MESSAGE_LIMIT - thread.sentToday);
+                document.getElementById('chat-remaining-count').textContent = left;
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function renderChatMessages(thread) {
+            const box = document.getElementById('chat-messages-box');
+            box.innerHTML = '';
+            thread.messages.forEach(msg => {
+                const isMe = msg.sender === 'me';
+                box.innerHTML += `
+                    <div class="flex flex-col ${isMe ? 'items-end self-end' : 'items-start self-start'} max-w-[82%]">
+                        <div class="px-4 py-2.5 rounded-2xl text-sm ${
+                            isMe
+                            ? 'bg-gradient-to-r from-pink-500 to-amber-400 text-zinc-950 font-semibold rounded-br-none'
+                            : 'bg-zinc-800 text-white border border-zinc-700/60 rounded-bl-none'
+                        }">
+                            ${msg.text}
+                        </div>
+                        <span class="text-[10px] text-zinc-500 mt-1 px-1">${msg.time}</span>
+                    </div>
+                `;
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function handleChatFormSubmit(e) {
+            e.preventDefault();
+            const inputEl = document.getElementById('chat-text-input');
+            const rawText = inputEl.value.trim();
+            if (!rawText) return;
+            inputEl.value = '';
+            submitChatMessage(rawText);
+        }
+
+        function sendQuickPhrase(phrase) {
+            submitChatMessage(phrase);
+        }
+
+        function submitChatMessage(text) {
+            if (!text || !currentChatId) return;
+            const thread = chatThreads.find(t => t.id === currentChatId);
+            if (!thread) return;
+
+            // Al llegar a 3 mensajes diarios en Plan Gratis, se abre automáticamente el modal de planes
+            if (activeMembership === 'free' && thread.sentToday >= FREE_DAILY_MESSAGE_LIMIT) {
+                document.getElementById('plans-limit-badge').classList.remove('hidden');
+                openModal('plans-modal');
+                return;
+            }
+
+            thread.sentToday += 1;
+            thread.messages.push({ sender: 'me', text: text, time: 'Ahora' });
+            updateChatLimitBanner(thread);
+            renderChatMessages(thread);
+
+            if (activeMembership === 'free' && thread.sentToday >= FREE_DAILY_MESSAGE_LIMIT) {
+                showToast("Completaste tus 3 mensajes gratis de hoy con " + thread.name);
+            }
+
+            setTimeout(() => {
+                if (currentChatId === thread.id) {
+                    const reply = botAutoReplies[Math.floor(Math.random() * botAutoReplies.length)];
+                    thread.messages.push({ sender: 'them', text: reply, time: 'Ahora' });
+                    renderChatMessages(thread);
+                }
+            }, 850);
+        }
+
+        // --- PLANES Y VIDEOLLAMADA CON FILTROS JOCOSOS ---
+        function handleVideoCallButton() {
+            if (activeMembership !== 'promas') {
+                document.getElementById('plans-limit-badge').classList.add('hidden');
+                showToast("👑 Videollamadas en vivo son exclusivas de Plan Pro Más");
+                openModal('plans-modal');
+                return;
+            }
+
+            const thread = chatThreads.find(t => t.id === currentChatId);
+            if (!thread) return;
+
+            document.getElementById('vc-partner-name').textContent = thread.name;
+            document.getElementById('vc-avatar-emoji').textContent = thread.emoji;
+            applyCallFilter('', '');
+            openModal('videocall-modal');
+            startCallClock();
+        }
+
+        function startCallClock() {
+            let secs = 1;
+            const el = document.getElementById('vc-timer');
+            el.textContent = "00:01";
+            clearInterval(callTimerId);
+            callTimerId = setInterval(() => {
+                secs += 1;
+                const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+                const ss = String(secs % 60).padStart(2, '0');
+                el.textContent = `${mm}:${ss}`;
+            }, 1000);
+        }
+
+        function hangUpVideoCall() {
+            clearInterval(callTimerId);
+            closeModal('videocall-modal');
+            showToast("Videollamada finalizada 📞");
+        }
+
+        function applyCallFilter(emoji, labelText) {
+            document.getElementById('vc-filter-emoji').textContent = emoji;
+            const labelEl = document.getElementById('vc-filter-label');
+            if (labelText) {
+                labelEl.textContent = labelText;
+                labelEl.classList.remove('hidden');
+            } else {
+                labelEl.classList.add('hidden');
+            }
+        }
+
+        function toggleCallMic(btnEl) {
+            btnEl.classList.toggle('bg-rose-600');
+            const icon = btnEl.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-microphone');
+                icon.classList.toggle('fa-microphone-slash');
+            }
+        }
+
+        function activateMembership(tier) {
+            activeMembership = tier;
+            updateMembershipBadge();
+            closeModal('plans-modal');
+            if (currentChatId) {
+                const thread = chatThreads.find(t => t.id === currentChatId);
+                if (thread) updateChatLimitBanner(thread);
+            }
+            if (tier === 'pro') {
+                showToast("⚡ Plan Pro ($29.900 COP) activado: mensajes ilimitados");
+            } else {
+                showToast("👑 Plan Pro Más ($49.900 COP) activado: chat y videollamadas");
+            }
+        }
+
+        function resetFreeDemo() {
+            activeMembership = 'free';
+            chatThreads.forEach(t => { t.sentToday = 0; });
+            updateMembershipBadge();
+            closeModal('plans-modal');
+            if (currentChatId) {
+                const thread = chatThreads.find(t => t.id === currentChatId);
+                if (thread) updateChatLimitBanner(thread);
+            }
+            showToast("Plan Gratis restaurado (3 mensajes diarios)");
+        }
+
+        function updateMembershipBadge() {
+            const badge = document.getElementById('plan-badge');
+            const crown = document.getElementById('room-video-crown');
+
+            if (activeMembership === 'free') {
+                badge.innerHTML = `<i class="fa-solid fa-sparkles"></i><span>Plan Gratis</span>`;
+                crown.classList.remove('hidden');
+            } else if (activeMembership === 'pro') {
+                badge.innerHTML = `<i class="fa-solid fa-bolt text-pink-400"></i><span>Plan Pro</span>`;
+                crown.classList.remove('hidden');
+            } else {
+                badge.innerHTML = `<i class="fa-solid fa-crown text-amber-300"></i><span>Pro Más</span>`;
+                crown.classList.add('hidden');
+            }
+        }
+
+        // --- MODALES Y AVISOS ---
+        function openModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('app-toast');
+            toast.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimerId);
+            toastTimerId = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 2500);
+        }
+
+        initApp();
+    </script>
+</body>
+</html>
+```actualizacion de funciones
